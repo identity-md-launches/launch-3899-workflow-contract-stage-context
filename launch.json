@@ -1,0 +1,10 @@
+{
+  "kind": "evm_contracts",
+  "contracts": [
+    {
+      "contract": "PST",
+      "constructorArgs": []
+    }
+  ],
+  "notes": "Contracts-only launch on Sepolia (chain 11155111) of one contract, src/PST.sol:PST, the Personal Superposition Token (P$T, symbol PST): an ERC-721 with ERC-4906 metadata events and a voluntary ERC-2981 royalty. PST's constructor is nonpayable and takes no arguments, so constructorArgs is empty and $owner is not used: the contract has no owner, admin, role, proxy, pause or upgrade path, and the factory (msg.sender in the constructor) and the launch wallet receive no privilege, token or allowlist place. The constructor reverts with WrongChain() unless block.chainid is 11155111, so rehearsal and deployment must both run with that chain id. The treasury 0x4e0fA57Bde726079356537E2F34d671E9F41ADbc and merkleRoot 0x2d28386345be0603e2ca44176202d283b31533202b8070b80db670540dea8bb8 are fixed in the source as public immutables, not manifest inputs. That root is the single Keccak of the packed treasury address, so the allowlist is a singleton: MAX_SUPPLY is 28 but only one claim([]) can ever succeed, minting ID 1 to the treasury address when it calls. claim(bytes32[]) is free, rejects ETH, mints only to msg.sender and marks claimed before _safeMint. royaltyInfo returns (treasury, salePrice / 50); there is no claim fee or transfer tax. No token, pool, distributor, ETH funding or initialization call is part of this launch. ABI: docs/abi/PST.json."
+}
