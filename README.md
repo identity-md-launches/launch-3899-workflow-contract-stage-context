@@ -38,7 +38,18 @@ forge test --offline --fuzz-seed 0x1234 --fuzz-runs 1024
 forge fmt --check
 ```
 
-The ABI is in `out/PST.sol/PST.json` under `abi` after a default build. The 13 tests in `test/PST.t.sol` cover the production singleton, transfers, callback behavior, interface IDs, metadata, royalty extremes and an alternate 32-leaf tree through sellout. PST measured 7,104 runtime bytes and 7,719 initcode bytes. Slither reported zero high findings. Its medium warning at `lib/openzeppelin-contracts/contracts/utils/Base64.sol:55` concerns intentional padded encoding length. Every three input bytes require four output characters, including a final partial group, hence four times the rounded-up group count.
+The ABI is committed at [`docs/abi/PST.json`](docs/abi/PST.json): 21 functions, 5 events, 13 errors and the no-argument nonpayable constructor. It is the output of `forge inspect src/PST.sol:PST abi --json` and equals the `abi` field of `out/PST.sol/PST.json` after a build. Regenerate it with that command whenever `src/PST.sol` changes.
+
+The 13 tests in `test/PST.t.sol` cover the production singleton, transfers, callback behavior, interface IDs, metadata, royalty extremes and an alternate 32-leaf tree through sellout. The 16 tests in `test/PSTLaunch.t.sol` cover what the launch adds: CREATE2 deployment from a factory on Sepolia and its failure on other chains, the forbidden-opcode walk over the runtime, the selectors and topics the ABI file documents, a receiver callback that claims for a second account, refuses, or forwards the token mid-mint, the cap under reentry, exact `MetadataUpdate` counts on mint, self-transfer and every kind of holder change, uneven trees with proofs of different lengths, and a stateful invariant that `totalSupply()` equals the number of addresses that claimed and the number of minted IDs. PST measured 7,104 runtime bytes and 7,719 initcode bytes. Slither reported zero high findings. Its medium warning at `lib/openzeppelin-contracts/contracts/utils/Base64.sol:55` concerns intentional padded encoding length. Every three input bytes require four output characters, including a final partial group, hence four times the rounded-up group count.
+
+## Launch
+
+The launch is contracts-only (`evm_contracts`) on Sepolia 11155111 and deploys one contract, `PST`, with no constructor arguments. There is no launch token, pool or distributor. [ADAPTATION.md](ADAPTATION.md) lists what the launch changed and why.
+
+- The factory creates `PST` by CREATE2 and makes no later call. The constructor takes nothing, sends nothing, calls no other contract and assigns no role, so the factory and the launch wallet end with no privilege, token or allowlist place. There is no owner to hand over.
+- The constructor reverts with `WrongChain()` on every chain except 11155111. A rehearsal or deployment run with any other chain ID fails at creation. The guard runs only in the constructor.
+- The only address that can claim is the treasury `0x4e0fA57Bde726079356537E2F34d671E9F41ADbc`. The claim is free apart from gas, so that account needs Sepolia ETH before it can send `claim([])`. A claim page should show an eligible account with no balance as eligible but unfunded, not as a failed claim.
+- If the claiming account runs code (a wallet contract or an EIP-7702 delegation), that code must accept ERC-721 safe transfers or the claim reverts with `ERC721InvalidReceiver` and nothing is recorded.
 
 ## Credits
 
